@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lär dig Klockan! 🕐</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <h1>🕐 Lär dig Klockan!</h1>
+
+  <div id="score-board">
+    ⭐ Poäng: <span id="score">0</span> &nbsp;|&nbsp; 🎯 Frågor: <span id="total">0</span>
+  </div>
+
+  <div id="mode-tabs">
+    <button class="tab-btn active" onclick="setMode('free')">🎮 Öva fritt</button>
+    <button class="tab-btn"        onclick="setMode('quiz')">❓ Quiz</button>
+  </div>
+
+  <!-- FREE MODE -->
+  <div id="free-mode" class="active">
+    <div id="clock-container">
+      <div id="clock"></div>
+      <div id="time-display">12:00</div>
+      <div id="time-words">Klockan är tolv</div>
+    </div>
+    <div id="controls">
+      <div class="slider-group">
+        <label>🟣 Timvisare (timmar)</label>
+        <input type="range" id="slider-hour" min="0" max="23" value="0" oninput="updateClock()">
+      </div>
+      <div class="slider-group">
+        <label>🔴 Minutvisare (minuter)</label>
+        <input type="range" id="slider-minute" min="0" max="59" value="0" oninput="updateClock()">
+      </div>
+    </div>
+  </div>
+
+  <!-- QUIZ MODE -->
+  <div id="quiz-mode">
+    <div id="clock2" style="
+      width:420px; height:420px; border-radius:50%;
+      background:white; border:8px solid #6a0dad;
+      position:relative; box-shadow:0 8px 25px rgba(0,0,0,0.2);">
+    </div>
+    <div id="quiz-area">
+      <h2>❓ Vad är klockan?</h2>
+      <p id="quiz-question">Tryck på "Ny fråga" för att börja!</p>
+      <div id="answer-buttons"></div>
+      <div id="feedback"></div>
+      <button id="next-btn" onclick="nextQuestion()">Nästa fråga ➡️</button>
+      <button class="tab-btn" style="margin-top:8px" onclick="nextQuestion()">Ny fråga 🎲</button>
+    </div>
+  </div>
+
+  <script>
+    function buildClock(id, handHourId, handMinId, size) {
+      const clock = document.getElementById(id);
+      const s = size || 420;
+      const radius = s / 2;
+      const centerX = radius;
+      const centerY = radius;
+
+      // Märken för minuter och timmar
+      for (let i = 1; i < 60; i++) {
+        const mark = document.createElement('div');
+        mark.className = i % 5 === 0 ? 'hour-mark' : 'min-mark';
+        mark.style.transform = `translateX(-50%) rotate(${i * 6}deg)`;
+        clock.appendChild(mark);
+      }
+
+      // Timtalen - använd trigonometri
+      for (let h = 1; h <= 12; h++) {
+        // Beräkna vinkel med trigonometri (radianer)
+        const angleRad = (h / 12) * 2 * Math.PI - Math.PI / 2;
+        
+        const label = document.createElement('div');
+        label.className = 'hour-label';
+        label.textContent = h;
+        
+        // Använd sin/cos för att beräkna exakt position
+        const labelRadius = radius * 0.83;
+        const x = centerX + labelRadius * Math.cos(angleRad);
+        const y = centerY + labelRadius * Math.sin(angleRad);
+        
+        // Centrera texten på denna position
+        label.style.left = (x - 20) + 'px';
+        label.style.top = (y - 22) + 'px';
+        clock.appendChild(label);
+      }
+
+      // Timvisare - använd trigonometrisk längd
+      const hourHand = document.createElement('div');
+      hourHand.id = handHourId;
+      const hourHandLength = radius * 0.55;
+      hourHand.style.cssText = `
+        position:absolute; width:10px; height:${hourHandLength}px;
+        background:#6a0dad; bottom:50%; left:50%;
+        transform-origin:bottom center; transform:translateX(-50%) rotate(0deg);
+        border-radius:5px 5px 0 0;
+        transition:transform 0.5s cubic-bezier(.4,2,.6,1);`;
+      clock.appendChild(hourHand);
+
+      // Minutvisare - använd trigonometrisk längd
+      const minHand = document.createElement('div');
+      minHand.id = handMinId;
+      const minHandLength = radius * 0.78;
+      minHand.style.cssText = `
+        position:absolute; width:7px; height:${minHandLength}px;
+        background:#e74c3c; bottom:50%; left:50%;
+        transform-origin:bottom center; transform:translateX(-50%) rotate(0deg);
+        border-radius:4px 4px 0 0;
+        transition:transform 0.5s cubic-bezier(.4,2,.6,1);`;
+      clock.appendChild(minHand);
+
+      // Centerpunkt
+      const dot = document.createElement('div');
+      dot.style.cssText = `
+        position:absolute; width:16px; height:16px;
+        background:#333; border-radius:50%;
+        top:50%; left:50%;
+        transform:translate(-50%,-50%); z-index:10;`;
+      clock.appendChild(dot);
+    }
+
+    buildClock('clock',  'hand-hour',  'hand-minute', 420);
+    buildClock('clock2', 'hand-hour2', 'hand-minute2', 420);
+
+    function setHands(hourId, minId, hour, minute) {
+      // Beräkna vinklar för visare med trigonometri (24-timmarssystem)
+      // Timvisare: gör två varv på 24 timmar = 30° per timme, + 0.5° per minut
+      const hourDeg = (hour % 24) * 30 + minute * 0.5;
+      
+      // Minutvisare: 360° / 60 minuter = 6° per minut
+      const minuteDeg = minute * 6;
+      
+      // Applicera rotationen baserad på trigonometrisk beräkning
+      document.getElementById(hourId).style.transform = 
+        `translateX(-50%) rotate(${hourDeg}deg)`;
+      document.getElementById(minId).style.transform = 
+        `translateX(-50%) rotate(${minuteDeg}deg)`;
+    }
+
+    // ── Ord för klockan (24-timmarssystem) ───────────────────────
+    function getTimePeriod(h, m) {
+      if (h < 4 || (h === 4 && m === 0)) return 'på natten';
+      if ((h === 4 && m > 0) || (h > 4 && h < 9) || (h === 9 && m === 0)) return 'på morgonen';
+      if ((h === 9 && m > 0) || (h > 9 && h < 12) || (h === 12 && m === 0)) return 'på förmiddagen';
+      if ((h === 12 && m > 0) || (h > 12 && h < 17) || (h === 17 && m <= 30)) return 'på eftermiddagen';
+      if ((h === 17 && m > 30) || (h > 17 && h <= 23)) return 'på kvällen';
+      return '';
+    }
+
+    function timeToWords(h, m) {
+      const hourNames = [
+        'tolv','ett','två','tre','fyra','fem','sex',
+        'sju','åtta','nio','tio','elva'
+      ];
+      const thisHour = h % 12;
+      const nextHour = (thisHour + 1) % 12;
+      const period = getTimePeriod(h, m);
+      const periodStr = period ? ` <span class="time-period">${period}</span>` : '';
+
+      if (m === 0)  return `Klockan är ${hourNames[thisHour]}${periodStr}`;
+      if (m === 5)  return `Fem över ${hourNames[thisHour]}${periodStr}`;
+      if (m === 10) return `Tio över ${hourNames[thisHour]}${periodStr}`;
+      if (m === 15) return `Kvart över ${hourNames[thisHour]}${periodStr}`;
+      if (m === 20) return `Tjugo över ${hourNames[thisHour]}${periodStr}`;
+      if (m === 25) return `Fem i halv ${hourNames[nextHour]}${periodStr}`;
+      if (m === 30) return `Halv ${hourNames[nextHour]}${periodStr}`;
+      if (m === 35) return `Fem över halv ${hourNames[nextHour]}${periodStr}`;
+      if (m === 40) return `Tjugo i ${hourNames[nextHour]}${periodStr}`;
+      if (m === 45) return `Kvart i ${hourNames[nextHour]}${periodStr}`;
+      if (m === 50) return `Tio i ${hourNames[nextHour]}${periodStr}`;
+      if (m === 55) return `Fem i ${hourNames[nextHour]}${periodStr}`;
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}${periodStr}`;
+    }
+
+    // ── Free mode ─────────────────────────────────────────────────
+    function updateClock() {
+      const h = parseInt(document.getElementById('slider-hour').value);
+      const m = parseInt(document.getElementById('slider-minute').value);
+      setHands('hand-hour', 'hand-minute', h, m);
+      const hStr = String(h).padStart(2, '0');
+      const mStr = String(m).padStart(2, '0');
+      document.getElementById('time-display').textContent = `${hStr}:${mStr}`;
+      document.getElementById('time-words').innerHTML = timeToWords(h, m);
+    }
+    
+    // Starta med aktuell tid
+    const now = new Date();
+    const currentHour = now.getHours();
+    const currentMinute = now.getMinutes();
+    document.getElementById('slider-hour').value = currentHour;
+    document.getElementById('slider-minute').value = currentMinute;
+    updateClock();
+
+    // ── Quiz ──────────────────────────────────────────────────────
+    let score = 0, total = 0;
+    let correctAnswer = '';
+    const niceMinutes = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
+
+    function randomTime() {
+      const h = Math.floor(Math.random() * 24);
+      const m = niceMinutes[Math.floor(Math.random() * niceMinutes.length)];
+      return { h, m };
+    }
+
+    function formatTime(h, m) {
+      return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+    }
+
+    function nextQuestion() {
+      document.getElementById('feedback').textContent = '';
+      document.getElementById('next-btn').style.display = 'none';
+
+      const { h, m } = randomTime();
+      setHands('hand-hour2', 'hand-minute2', h, m);
+      correctAnswer = formatTime(h, m);
+
+      // Bestäm om denna fråga ska ha klockslag eller textformat
+      // Uddafrågor (1, 3, 5...): klockslag, jämna frågor (2, 4, 6...): text
+      const useTextFormat = total % 2 === 1; // total är 0-indexed när vi kommer hit, så 0 = 1:a fråga (udda)
+
+      const options = new Set([correctAnswer]);
+      while (options.size < 4) {
+        const t = randomTime();
+        options.add(formatTime(t.h, t.m));
+      }
+
+      const shuffled = [...options].sort(() => Math.random() - 0.5);
+      const container = document.getElementById('answer-buttons');
+      container.innerHTML = '';
+      shuffled.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'answer-btn';
+        
+        if (useTextFormat) {
+          // Konvertera HH:MM till text
+          const [hStr, mStr] = opt.split(':');
+          const h = parseInt(hStr);
+          const m = parseInt(mStr);
+          btn.textContent = timeToWords(h, m).replace(/<span[^>]*>.*?<\/span>/g, ''); // Ta bort span-taggar
+          btn.dataset.value = opt; // Spara original tid för jämförelse
+        } else {
+          btn.textContent = opt;
+          btn.dataset.value = opt;
+        }
+        
+        btn.onclick = () => checkAnswer(btn, opt);
+        container.appendChild(btn);
+      });
+
+      document.getElementById('quiz-question').textContent = 'Vad visar klockan? 👀';
+      total++;
+      document.getElementById('total').textContent = total;
+    }
+
+    function checkAnswer(btn, chosen) {
+      document.querySelectorAll('.answer-btn').forEach(b => {
+        b.onclick = null;
+        if (b.dataset.value === correctAnswer) b.classList.add('correct');
+      });
+
+      if (chosen === correctAnswer) {
+        btn.classList.add('correct');
+        document.getElementById('feedback').textContent = '🎉 Rätt! Bra jobbat!';
+        score++;
+        document.getElementById('score').textContent = score;
+      } else {
+        btn.classList.add('wrong');
+        document.getElementById('feedback').textContent =
+          `😅 Fel! Rätt svar: ${correctAnswer}`;
+      }
+      document.getElementById('next-btn').style.display = 'inline-block';
+    }
+
+    // ── Mode switching ────────────────────────────────────────────
+    function setMode(mode) {
+      document.getElementById('free-mode').classList.toggle('active', mode === 'free');
+      document.getElementById('quiz-mode').classList.toggle('active', mode === 'quiz');
+      document.querySelectorAll('.tab-btn').forEach((b, i) => {
+        b.classList.toggle('active',
+          (i === 0 && mode === 'free') || (i === 1 && mode === 'quiz'));
+      });
+      if (mode === 'quiz') nextQuestion();
+    }
+  </script>
+</body>
+</html>
