@@ -283,3 +283,231 @@ input[type=range]::-webkit-slider-thumb {
   opacity: 0.4;
   font-size: 0.9em;
 }
+
+/* ── MODALS ────────────────────────────────────────────────────────── */
+.modal {
+  display: none !important;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.6);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.modal.show {
+  display: flex !important;
+  pointer-events: auto;
+}
+
+.modal-content {
+  background: white;
+  border-radius: 24px;
+  padding: 32px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  max-width: 400px;
+  width: 90%;
+  animation: slideIn 0.3s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+#name-modal .modal-content h2 {
+  color: #6a0dad;
+  margin-bottom: 10px;
+  font-size: 1.6rem;
+}
+
+#name-modal .modal-content p {
+  color: #666;
+  margin-bottom: 20px;
+  font-size: 1rem;
+}
+
+#player-name {
+  width: 100%;
+  padding: 12px 16px;
+  font-size: 1.1rem;
+  border: 2px solid #6a0dad;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  font-family: inherit;
+  color: #333;
+}
+
+#player-name:focus {
+  outline: none;
+  border-color: #8e24aa;
+  box-shadow: 0 0 0 3px rgba(106, 10, 173, 0.1);
+}
+
+#start-quiz-btn, #play-again-btn, #view-results-btn, #close-results-btn, #save-result-btn, #view-leaderboard-btn {
+  font-family: inherit;
+  font-size: 1.1rem;
+  padding: 14px 32px;
+  background: #6a0dad;
+  color: white;
+  border: none;
+  border-radius: 20px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  margin: 10px;
+}
+
+#start-quiz-btn:hover,
+#play-again-btn:hover,
+#view-results-btn:hover,
+#close-results-btn:hover,
+#save-result-btn:hover,
+#view-leaderboard-btn:hover {
+  background: #8e24aa;
+  transform: scale(1.05);
+}
+
+.results-box {
+  max-width: 450px;
+}
+
+.results-box h2 {
+  color: #6a0dad;
+  margin-bottom: 25px;
+  font-size: 1.8rem;
+}
+
+#results-content {
+  background: #f3e8ff;
+  padding: 24px;
+  border-radius: 16px;
+  margin-bottom: 20px;
+  text-align: left;
+}
+
+#results-content p {
+  font-size: 1.2rem;
+  color: #333;
+  margin: 12px 0;
+  display: flex;
+  justify-content: space-between;
+}
+
+#results-content strong {
+  color: #6a0dad;
+  font-weight: bold;
+}
+
+#save-status {
+  min-height: 20px;
+  margin-bottom: 16px;
+  font-size: 0.95rem;
+  color: #27ae60;
+}
+
+.leaderboard-box {
+  max-width: 600px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+
+.leaderboard-box h2 {
+  color: #6a0dad;
+  margin-bottom: 20px;
+  font-size: 1.6rem;
+}
+
+.leaderboard-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 20px;
+}
+
+.leaderboard-table th {
+  background: #6a0dad;
+  color: white;
+  padding: 12px 8px;
+  text-align: left;
+  font-weight: bold;
+}
+
+.leaderboard-table td {
+  padding: 12px 8px;
+  border-bottom: 1px solid #e0e0e0;
+  color: #333;
+}
+
+.leaderboard-table tr:hover {
+  background: #f3e8ff;
+}
+
+.leaderboard-table tr:first-child td:first-child::after {
+  content: ' 🏆';
+}
+
+.leaderboard-box button {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 10px 24px;
+  background: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.leaderboard-box button:hover {
+  background: #c0392b;
+}
+
+/* END QUIZ BUTTON */
+.end-btn {
+  font-family: inherit;
+  font-size: 1rem;
+  padding: 10px 20px;
+  background: #e74c3c;
+  color: white;
+  border: none;
+  border-radius: 16px;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+}
+
+.end-btn:hover {
+  background: #c0392b;
+  transform: scale(1.05);
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+  .modal-content {
+    padding: 24px;
+    margin: 20px;
+  }
+
+  .leaderboard-table th,
+  .leaderboard-table td {
+    padding: 8px 4px;
+    font-size: 0.9rem;
+  }
+
+  #results-content p {
+    flex-direction: column;
+  }
+
+  #results-content p strong:last-child {
+    margin-top: 4px;
+  }
+}

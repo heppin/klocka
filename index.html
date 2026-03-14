@@ -11,12 +11,52 @@
   <h1>🕐 Lär dig Klockan!</h1>
 
   <div id="score-board">
-    ⭐ Poäng: <span id="score">0</span> &nbsp;|&nbsp; 🎯 Frågor: <span id="total">0</span>
+    ⭐ Poäng: <span id="score">0</span> &nbsp;|&nbsp; 🎯 Frågor: <span id="total">0</span> &nbsp;|&nbsp; ⏱️ Tid: <span id="timer">0:00</span>
+  </div>
+
+  <!-- NAME MODAL -->
+  <div id="name-modal" class="modal">
+    <div class="modal-content">
+      <h2>📝 Vad heter du?</h2>
+      <p>Ange ditt namn för att börja quizen</p>
+      <input type="text" id="player-name" placeholder="Ditt namn här..." maxlength="50" />
+      <button id="start-quiz-btn" onclick="startQuiz()">Starta Quiz! 🎮</button>
+      <button id="view-leaderboard-btn" onclick="showLeaderboardFromModal()">Se Topplista 📊</button>
+    </div>
+  </div>
+
+  <!-- RESULTS MODAL -->
+  <div id="results-modal" class="modal">
+    <div class="modal-content results-box">
+      <h2>🎉 Quiz Avslutad!</h2>
+      <div id="results-content">
+        <p>Din poäng: <strong id="final-score">0</strong> av <strong id="final-total">0</strong></p>
+        <p>Du hade <strong id="correct-count">0</strong> rätt! 🎯</p>
+        <p>Procent: <strong id="final-percentage">0</strong>%</p>
+        <p>Tid: <strong id="final-time">0:00</strong></p>
+      </div>
+      <div id="save-status"></div>
+      <button id="save-result-btn" onclick="saveResultButtonClicked()">Spara resultat 💾</button>
+      <button id="play-again-btn" onclick="playAgain()">Spela igen 🎮</button>
+      <button id="view-results-btn" onclick="toggleLeaderboard()">Se Topplista 📊</button>
+      <button id="close-results-btn" onclick="closeResults()">Stäng ✕</button>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD MODAL -->
+  <div id="leaderboard-modal" class="modal">
+    <div class="modal-content leaderboard-box">
+      <h2>📊 Topplista</h2>
+      <div id="leaderboard-content">
+        <p>Laddar...</p>
+      </div>
+      <button onclick="closeLeaderboard()">Stäng ✕</button>
+    </div>
   </div>
 
   <div id="mode-tabs">
     <button class="tab-btn active" onclick="setMode('free')">🎮 Öva fritt</button>
-    <button class="tab-btn"        onclick="setMode('quiz')">❓ Quiz</button>
+    <button class="tab-btn" id="quiz-tab">❓ Quiz</button>
   </div>
 
   <!-- FREE MODE -->
@@ -52,10 +92,196 @@
       <div id="feedback"></div>
       <button id="next-btn" onclick="nextQuestion()">Nästa fråga ➡️</button>
       <button class="tab-btn" style="margin-top:8px" onclick="nextQuestion()">Ny fråga 🎲</button>
+      <button id="end-quiz-btn" class="end-btn">Avsluta Quiz ⏹️</button>
     </div>
   </div>
 
   <script>
+    // ── GLOBAL VARIABLER ──────────────────────────────────────────
+    let playerName = '';
+    let quizStartTime = null;
+    let timerInterval = null;
+    const API_BASE = 'http://localhost:3000';
+
+    // ── MODAL FUNCTIONS ───────────────────────────────────────────
+    function showNameModal() {
+      document.getElementById('name-modal').classList.add('show');
+      document.getElementById('player-name').focus();
+    }
+
+    function hideNameModal() {
+      document.getElementById('name-modal').classList.remove('show');
+    }
+
+    function startQuiz() {
+      playerName = document.getElementById('player-name').value.trim();
+      if (!playerName) {
+        alert('Vänligen ange ditt namn');
+        return;
+      }
+      hideNameModal();
+      setMode('quiz');
+      quizStartTime = Date.now();
+      startTimer();
+      nextQuestion();
+    }
+
+    function startTimer() {
+      if (timerInterval) clearInterval(timerInterval);
+      timerInterval = setInterval(updateTimer, 1000);
+    }
+
+    function updateTimer() {
+      if (!quizStartTime) return;
+      const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+      document.getElementById('timer').textContent = 
+        `${minutes}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function showResultsModal() {
+      const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
+      const minutes = Math.floor(elapsed / 60);
+      const seconds = elapsed % 60;
+      const percentage = total > 0 ? Math.round((score / total) * 100) : 0;
+
+      document.getElementById('final-score').textContent = score;
+      document.getElementById('final-total').textContent = total;
+      document.getElementById('correct-count').textContent = score;
+      document.getElementById('final-percentage').textContent = percentage;
+      document.getElementById('final-time').textContent = 
+        `${minutes}:${String(seconds).padStart(2, '0')}`;
+
+      const resultsModal = document.getElementById('results-modal');
+      const statusDiv = document.getElementById('save-status');
+      if (statusDiv) {
+        statusDiv.innerHTML = '';
+      }
+      
+      resultsModal.classList.add('show');
+    }
+
+    function hideResultsModal() {
+      console.log('Hiding results modal');
+      document.getElementById('results-modal').classList.remove('show');
+    }
+
+    function closeResults() {
+      hideResultsModal();
+      setMode('free');
+    }
+
+    function playAgain() {
+      hideResultsModal();
+      score = 0;
+      total = 0;
+      document.getElementById('score').textContent = '0';
+      document.getElementById('total').textContent = '0';
+      document.getElementById('timer').textContent = '0:00';
+      clearInterval(timerInterval);
+      showNameModal();
+    }
+
+    function toggleLeaderboard() {
+      const modal = document.getElementById('leaderboard-modal');
+      if (modal.classList.contains('show')) {
+        closeLeaderboard();
+      } else {
+        showLeaderboard();
+      }
+    }
+
+    function showLeaderboard() {
+      document.getElementById('leaderboard-modal').classList.add('show');
+      fetchLeaderboard();
+    }
+
+    function closeLeaderboard() {
+      document.getElementById('leaderboard-modal').classList.remove('show');
+    }
+
+    function showLeaderboardFromModal() {
+      hideNameModal();
+      showLeaderboard();
+    }
+
+    async function fetchLeaderboard() {
+      try {
+        const response = await fetch(`${API_BASE}/api/leaderboard`);
+        const data = await response.json();
+        
+        let html = '<table class="leaderboard-table"><tr><th>Plats</th><th>Namn</th><th>Poäng</th><th>%</th><th>Tid</th></tr>';
+        data.forEach((result, index) => {
+          const time = `${Math.floor(result.time_seconds / 60)}:${String(result.time_seconds % 60).padStart(2, '0')}`;
+          html += `<tr>
+            <td>${index + 1}</td>
+            <td>${escapeHtml(result.name)}</td>
+            <td>${result.score}/${result.total_questions}</td>
+            <td>${result.percentage.toFixed(1)}%</td>
+            <td>${time}</td>
+          </tr>`;
+        });
+        html += '</table>';
+        document.getElementById('leaderboard-content').innerHTML = html;
+      } catch (error) {
+        console.error('Fel vid topplista-hämtning:', error);
+        document.getElementById('leaderboard-content').innerHTML = 
+          '<p style="color:red;">Kunde inte hämta topplistan</p>';
+      }
+    }
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function saveResultToDatabase(timeSeconds) {
+      // Fire-and-forget sparning
+      const statusDiv = document.getElementById('save-status');
+      
+      fetch(`${API_BASE}/api/save-result`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: playerName,
+          score: score,
+          totalQuestions: total,
+          timeSeconds: timeSeconds
+        })
+      }).then(response => {
+        if (response.ok && statusDiv) {
+          statusDiv.innerHTML = '✅ Resultat sparat!';
+        } else if (statusDiv) {
+          statusDiv.innerHTML = '⚠️ Kunde inte spara';
+        }
+      }).catch(error => {
+        if (statusDiv) {
+          statusDiv.innerHTML = '⚠️ Server inte ansluten';
+        }
+      });
+    }
+
+    function saveResultButtonClicked() {
+      const elapsed = Math.floor((Date.now() - quizStartTime) / 1000);
+      const statusDiv = document.getElementById('save-status');
+      if (statusDiv) {
+        statusDiv.innerHTML = 'Sparar...';
+      }
+      saveResultToDatabase(elapsed);
+    }
+
+    function endQuiz() {
+      if (total === 0) {
+        alert('Du måste svara på minst en fråga!');
+        return;
+      }
+      clearInterval(timerInterval);
+      showResultsModal();
+    }
+
+    // ── CLOCK BUILDING ────────────────────────────────────────────
     function buildClock(id, handHourId, handMinId, size) {
       const clock = document.getElementById(id);
       const s = size || 420;
@@ -277,7 +503,7 @@
       document.getElementById('next-btn').style.display = 'inline-block';
     }
 
-    // ── Mode switching ────────────────────────────────────────────
+    // ── MODE SWITCHING ────────────────────────────────────────────
     function setMode(mode) {
       document.getElementById('free-mode').classList.toggle('active', mode === 'free');
       document.getElementById('quiz-mode').classList.toggle('active', mode === 'quiz');
@@ -285,8 +511,35 @@
         b.classList.toggle('active',
           (i === 0 && mode === 'free') || (i === 1 && mode === 'quiz'));
       });
-      if (mode === 'quiz') nextQuestion();
     }
+
+    // EVENT LISTENERS
+    document.getElementById('player-name').addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') startQuiz();
+    });
+
+    // Visa namn-modal när quiz-läge väljs
+    document.getElementById('quiz-tab').addEventListener('click', function() {
+      if (total === 0) {
+        showNameModal();
+      } else {
+        setMode('quiz');
+      }
+    });
+
+    // Avsluta quiz-knapp
+    document.getElementById('end-quiz-btn').addEventListener('click', function(e) {
+      console.log('End quiz button clicked');
+      e.preventDefault();
+      e.stopPropagation();
+      if (total === 0) {
+        alert('Du måste svara på minst en fråga!');
+        return;
+      }
+      clearInterval(timerInterval);
+      console.log('Calling showResultsModal from endQuiz');
+      showResultsModal();
+    });
   </script>
 </body>
 </html>
